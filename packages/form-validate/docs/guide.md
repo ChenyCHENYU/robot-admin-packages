@@ -189,6 +189,15 @@ SPEC_RULES.numeric(
 );
 ```
 
+表单模型已有明确类型时，可直接用严格必填规则：
+
+```ts
+SPEC_RULES.requiredText("请填写业务人员", "blur");
+SPEC_RULES.requiredNumber({ kind: "integer", min: 1, max: 20 }, "请填写 1–20 件");
+```
+
+`requiredText` 拒绝空值、纯空白和其他数据类型。`requiredNumber` 拒绝数字字符串及非有限值，使用相同的数值契约检查整数、位数和边界。业务传入完整提示文案，可显式选择 `blur`、`input`、`change` 或组合，默认仅在提交时校验。原 `required` 和 `numeric` 继续用于通用必填与数据库文本数值场景。
+
 ### 场景 5：跨字段比较（结束日期不早于开始）
 
 ```ts

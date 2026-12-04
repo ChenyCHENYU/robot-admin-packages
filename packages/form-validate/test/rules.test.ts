@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runSpec } from "../src/adapter";
+import { ELEMENT_RULES, PRESET_RULES, SPEC_RULES, validateRecord } from "../src";
 import {
   enumValue,
   number,
@@ -95,5 +96,68 @@ describe("值规则边界", () => {
     boundary.setUTCFullYear(2030);
 
     expect((await runSpec(rule, "2025-01-01T00:00:00Z")).ok).toBe(true);
+  });
+});
+
+describe("严格必填规则", () => {
+  it.each([null, undefined, "", "  \n\t", 0, false, ["CC1"], {}])(
+    "requiredText 拒绝空白和非字符串 %p，并保留业务提示",
+    async (value) => {
+      const rule = SPEC_RULES.requiredText("请选择产线");
+      expect(await runSpec(rule, value)).toEqual({
+        ok: false,
+        message: "请选择产线",
+      });
+    },
+  );
+
+  it("requiredText 保留非空字符串与默认提交触发，可用于批量校验", async () => {
+    const rule = SPEC_RULES.requiredText("请填写浇次");
+    expect(rule.required).toBe(true);
+    expect(rule.trigger).toEqual([]);
+    expect(
+      await validateRecord({ cast: "  J1029  " }, { cast: [rule] }),
+    ).toBeNull();
+    expect(await validateRecord({}, { cast: [rule] })).toEqual({
+      field: "cast",
+      message: "请填写浇次",
+    });
+  });
+
+  it("Naive UI 预设保留必填、触发时机和业务提示", async () => {
+    const textRule = PRESET_RULES.requiredText("请填写业务人员", "blur");
+    const numberRule = PRESET_RULES.requiredNumber({ min: 0 }, "请填写重量");
+    expect(textRule).toMatchObject({ required: true, trigger: "blur" });
+    expect(numberRule).toMatchObject({ required: true, trigger: [] });
+    await expect(textRule.validator!(textRule, false)).rejects.toThrow(
+      "请填写业务人员",
+    );
+    await expect(numberRule.validator!(numberRule, "0")).rejects.toThrow(
+      "请填写重量",
+    );
+    await expect(numberRule.validator!(numberRule, 0)).resolves.toBeUndefined();
+  });
+
+  it("Element Plus 预设沿用触发映射并通过回调返回相同的校验结果", async () => {
+    const textRule = ELEMENT_RULES.requiredText("请填写业务人员");
+    const numberRule = ELEMENT_RULES.requiredNumber(
+      { kind: "integer", min: 1, max: 20 },
+      "请填写 1—20 炉",
+      ["blur", "input", "change"],
+    );
+    expect(textRule).toMatchObject({ required: true, trigger: [] });
+    expect(numberRule).toMatchObject({
+      required: true,
+      trigger: ["blur", "change"],
+    });
+    await expect(
+      new Promise((resolve) => textRule.validator!(textRule, "", resolve)),
+    ).resolves.toEqual(new Error("请填写业务人员"));
+    await expect(
+      new Promise((resolve) => numberRule.validator!(numberRule, 1.5, resolve)),
+    ).resolves.toEqual(new Error("请填写 1—20 炉"));
+    await expect(
+      new Promise((resolve) => numberRule.validator!(numberRule, 20, resolve)),
+    ).resolves.toBeUndefined();
   });
 });

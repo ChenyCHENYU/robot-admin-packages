@@ -5,8 +5,8 @@
  * 小数位数、取值范围。语义为「非必填」：值为空时直接放行。
  */
 
-import type { RuleSpec, ValidateResult } from "./types";
-import { isBlank } from "./utils";
+import type { RuleSpec, Trigger, ValidateResult } from "./types";
+import { createSpec, isBlank } from "./utils";
 
 /**
  * 数值契约，对标数据库 DECIMAL(p, s) 字段定义。
@@ -92,6 +92,44 @@ const assertNumericContract = (contract: NumericContract): void => {
   }
 };
 
+function validateBounds(
+  value: number,
+  { min, max, minExclusive, maxExclusive }: NumericContract,
+  field: string,
+): ValidateResult {
+  if (min !== undefined && (minExclusive ? value <= min : value < min)) {
+    return `${field}${minExclusive ? "必须大于" : "不能小于"} ${min}`;
+  }
+  if (max !== undefined && (maxExclusive ? value >= max : value > max)) {
+    return `${field}${maxExclusive ? "必须小于" : "不能大于"} ${max}`;
+  }
+  return true;
+}
+
+function validateNumericText(
+  text: string,
+  contract: NumericContract,
+  field: string,
+): ValidateResult {
+  const { kind, totalDigits, fractionDigits } = contract;
+  const integer = kind === "integer";
+  if (!(integer ? INTEGER_PATTERN : DECIMAL_PATTERN).test(text)) {
+    return integer ? `${field}请输入合法整数` : `${field}请输入合法数字`;
+  }
+
+  const value = Number(text);
+  if (!Number.isFinite(value)) return `${field}请输入有限的合法数字`;
+
+  const counts = digitCounts(text);
+  if (totalDigits !== undefined && counts.total > totalDigits) {
+    return `${field}数字总位数不能超过 ${totalDigits} 位`;
+  }
+  if (fractionDigits !== undefined && counts.fraction > fractionDigits) {
+    return `${field}小数位数不能超过 ${fractionDigits} 位`;
+  }
+  return validateBounds(value, contract, field);
+}
+
 /**
  * 创建数据库数值契约验证规则（RuleSpec）。
  *
@@ -103,15 +141,7 @@ export function numeric(
   field: string = "数值",
 ): RuleSpec {
   assertNumericContract(contract);
-  const {
-    kind = "decimal",
-    totalDigits,
-    fractionDigits,
-    min,
-    max,
-    minExclusive,
-    maxExclusive,
-  } = contract;
+  const constraints = { ...contract };
 
   return {
     trigger: "blur",
@@ -122,37 +152,33 @@ export function numeric(
         return `${field}必须是数字`;
       }
 
-      const text = normalizedText(value);
-      const pattern = kind === "integer" ? INTEGER_PATTERN : DECIMAL_PATTERN;
-
-      if (!pattern.test(text)) {
-        return kind === "integer"
-          ? `${field}请输入合法整数`
-          : `${field}请输入合法数字`;
-      }
-
-      const num = Number(text);
-      if (!Number.isFinite(num)) {
-        return `${field}请输入有限的合法数字`;
-      }
-
-      const counts = digitCounts(text);
-      if (totalDigits !== undefined && counts.total > totalDigits) {
-        return `${field}数字总位数不能超过 ${totalDigits} 位`;
-      }
-      if (fractionDigits !== undefined && counts.fraction > fractionDigits) {
-        return `${field}小数位数不能超过 ${fractionDigits} 位`;
-      }
-
-      if (min !== undefined && (minExclusive ? num <= min : num < min)) {
-        return `${field}${minExclusive ? "必须大于" : "不能小于"} ${min}`;
-      }
-
-      if (max !== undefined && (maxExclusive ? num >= max : num > max)) {
-        return `${field}${maxExclusive ? "必须小于" : "不能大于"} ${max}`;
-      }
-
-      return true;
+      return validateNumericText(normalizedText(value), constraints, field);
     },
+  };
+}
+
+/** 只接受有限的 number，并应用整数、精度和范围约束。默认在提交时校验。 */
+export function requiredNumber(
+  contract: NumericContract,
+  message: string,
+  trigger: Trigger | Trigger[] = [],
+): RuleSpec {
+  assertNumericContract(contract);
+  const constraints = { ...contract };
+  const useDecimalFormat =
+    constraints.kind === "integer" ||
+    constraints.totalDigits !== undefined ||
+    constraints.fractionDigits !== undefined;
+
+  return {
+    ...createSpec(trigger, (value) => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return false;
+      return (
+        (useDecimalFormat
+          ? validateNumericText(String(value), constraints, "数值")
+          : validateBounds(value, constraints, "数值")) === true
+      );
+    }, message),
+    required: true,
   };
 }
