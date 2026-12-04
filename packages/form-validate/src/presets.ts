@@ -12,7 +12,7 @@ import * as BasicSpecs from "./rules/basic";
 import * as ValueSpecs from "./rules/value";
 import * as FormatSpecs from "./rules/format";
 import * as ChinaSpecs from "./rules/china";
-import { numeric } from "./numeric";
+import { numeric, requiredNumber } from "./numeric";
 import { toElementRule, toNaiveRule } from "./adapter";
 import { isBlank } from "./utils";
 import type { ElementRule, NaiveRule, RuleSpec } from "./types";
@@ -101,6 +101,7 @@ export const SPEC_RULES = Object.freeze({
   ...FormatSpecs,
   ...ChinaSpecs,
   numeric,
+  requiredNumber,
 });
 
 type NaivePresets = Omit<

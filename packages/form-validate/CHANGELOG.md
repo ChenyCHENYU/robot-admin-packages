@@ -1,5 +1,11 @@
 # @robot-admin/form-validate
 
+## 3.5.0
+
+### Minor Changes
+
+- 新增 `requiredText` 和 `requiredNumber` 预设，支持严格字符串与有限数值类型、自定义提示和触发时机。三个框架命名空间共享同一实现，原有规则语义保持兼容。
+
 ## 3.4.4
 
 ### Patch Changes

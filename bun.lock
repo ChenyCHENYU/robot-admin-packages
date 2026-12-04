@@ -63,7 +63,7 @@
     },
     "packages/form-validate": {
       "name": "@robot-admin/form-validate",
-      "version": "3.4.4",
+      "version": "3.5.0",
       "devDependencies": {
         "tsup": "^8.1.0",
         "typescript": "^5.8.0",

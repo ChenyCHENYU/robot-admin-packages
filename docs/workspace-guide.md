@@ -8,7 +8,7 @@
 | ------------------------------------------------------- | -------: | ---------------------------------------------- |
 | [@robot-admin/directives](../packages/directives)       |  `2.0.1` | Vue 3 指令、应用级适配器及严格生命周期清理     |
 | [@robot-admin/file-utils](../packages/file-utils)       |  `3.0.1` | Excel、ZIP、CSV、图片、下载与分片文件能力      |
-| [@robot-admin/form-validate](../packages/form-validate) |  `3.4.2` | 框架无关规则核心与 Naive UI、Element Plus 适配 |
+| [@robot-admin/form-validate](../packages/form-validate) |  `3.5.0` | 框架无关规则核心与 Naive UI、Element Plus 适配 |
 | [@robot-admin/git-standards](../packages/git-standards) |  `1.0.5` | 幂等 Git 工程化初始化、诊断和团队预设          |
 | [@robot-admin/layout](../packages/layout)               |  `3.2.1` | 布局核心、Vue 桥接与 Naive UI 呈现层           |
 | [@robot-admin/request-core](../packages/request-core)   |  `0.6.1` | 请求编排、认证恢复、生命周期和 Headless CRUD   |

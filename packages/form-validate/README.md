@@ -100,6 +100,17 @@ const elementRules = {
 | 提交前校验   | `validateValue`、`validateRecord`、`validateRows`                      |
 | 自定义适配   | `toNaiveRule(s)`、`toElementRule(s)`、`createSpec` / `createAsyncSpec` |
 
+### 严格必填规则
+
+```ts
+const rules = {
+  name: [SPEC_RULES.requiredText("请填写姓名", "blur")],
+  count: [SPEC_RULES.requiredNumber({ kind: "integer", min: 1, max: 20 }, "请填写 1–20 件")],
+};
+```
+
+`requiredText` 要求非空白字符串。`requiredNumber` 要求有限的 `number`，支持整数、范围和精度约束。两者直接接收提示文案，省略触发器时在提交时校验。`PRESET_RULES` 和 `ELEMENT_RULES` 提供同名入口。
+
 纯数据校验顺序执行，遇到首条失败即返回。可选字段使用相应命名空间的 `optional` 或核心 `optional()` 包装；跨字段规则通过 getter 读取最新模型。UI 触发与展示仍由使用侧表单控制，服务端也应执行业务校验。
 
 ## 文档与维护

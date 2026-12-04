@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { SPEC_RULES } from "../src";
 import { numeric, type NumericContract } from "../src/numeric";
 import type { RuleSpec } from "../src/types";
 
@@ -148,6 +149,62 @@ describe("numeric", () => {
       [{ min: 2, max: 1 }, "min"],
     ] as const)("拒绝非法契约 %j", (contract, message) => {
       expect(() => numeric(contract, "值")).toThrow(message);
+    });
+  });
+});
+
+describe("requiredNumber", () => {
+  const integerRule = SPEC_RULES.requiredNumber(
+    { kind: "integer", min: 1, max: 20 },
+    "请填写 1—20 炉",
+  );
+
+  it.each([
+    null,
+    undefined,
+    "",
+    "  ",
+    "1",
+    false,
+    NaN,
+    Infinity,
+    -Infinity,
+    0,
+    1.5,
+    21,
+  ])("拒绝空白、非数值、非有限数或范围外整数 %p，并保留业务提示", async (value) => {
+    expect(await run(integerRule, value)).toEqual({
+      ok: false,
+      message: "请填写 1—20 炉",
+    });
+  });
+
+  it("默认只在提交时校验，允许有效的整数边界与最小值零", async () => {
+    expect(integerRule).toMatchObject({ required: true, trigger: [] });
+    expect((await run(integerRule, 1)).ok).toBe(true);
+    expect((await run(integerRule, 20)).ok).toBe(true);
+    const nonnegative = SPEC_RULES.requiredNumber(
+      { min: 0 },
+      "请填写重量",
+      "blur",
+    );
+    expect(nonnegative.trigger).toBe("blur");
+    expect((await run(nonnegative, 0)).ok).toBe(true);
+    expect((await run(nonnegative, 1e-8)).ok).toBe(true);
+    expect((await run(nonnegative, -1e-8)).ok).toBe(false);
+  });
+
+  it("沿用小数位数和开区间约束，并保留自定义提示", async () => {
+    const rule = SPEC_RULES.requiredNumber(
+      { totalDigits: 3, fractionDigits: 2, min: 0, minExclusive: true },
+      "请填写正数且最多两位小数",
+    );
+    expect((await run(rule, 9.99)).ok).toBe(true);
+    expect((await run(rule, 99.99)).ok).toBe(false);
+    expect((await run(rule, 0)).ok).toBe(false);
+    expect(await run(rule, 1.005)).toEqual({
+      ok: false,
+      message: "请填写正数且最多两位小数",
     });
   });
 });

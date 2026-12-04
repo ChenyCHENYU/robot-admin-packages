@@ -4,6 +4,7 @@
 
 import { createSpec, isBlank, optional } from "../utils";
 import { REGEX_PATTERNS } from "../regex";
+import type { RuleSpec, Trigger } from "../types";
 
 export const required = (
   field: string,
@@ -28,6 +29,15 @@ export const required = (
     },
     `${field}不能为空`,
   ),
+  required: true,
+});
+
+/** 只接受非空白字符串。默认在提交时校验。 */
+export const requiredText = (
+  message: string,
+  trigger: Trigger | Trigger[] = [],
+): RuleSpec => ({
+  ...createSpec(trigger, (value) => typeof value === "string" && !isBlank(value), message),
   required: true,
 });
 
