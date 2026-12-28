@@ -20,13 +20,22 @@
 
     <NDropdown
       v-if="hiddenItems.length > 0"
+      v-model:show="moreOpen"
       :options="dropdownOptions"
       placement="bottom-end"
       trigger="hover"
       @select="handleSelect"
     >
       <div class="responsive-menu__more">
-        <NButton text class="responsive-menu__more-btn">
+        <NButton
+          text
+          class="responsive-menu__more-btn"
+          aria-label="更多菜单"
+          aria-haspopup="menu"
+          :aria-expanded="moreOpen"
+          @click="moreOpen = true"
+          @keydown.down.prevent="moreOpen = true"
+        >
           <!-- 纯 CSS 三个点图标 -->
           <span class="dots-icon">
             <span></span>
@@ -40,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h } from "vue";
+import { computed, h, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { NMenu, NDropdown, NButton } from "naive-ui";
 import type { MenuOption, DropdownOption } from "naive-ui";
@@ -146,42 +155,23 @@ const renderIcon = (icon: string, size = 18) => {
 const getStringIcon = (item: MenuOptions) =>
   item.meta?.icon ?? (typeof item.icon === "string" ? item.icon : undefined);
 
-const convertToMenuOption = (item: MenuOptions): MenuOption => {
-  const icon = getStringIcon(item);
-  return {
-    key: item.path || item.key || "",
-    label: item.meta?.title || item.label || item.name || "",
-    icon: icon ? renderIcon(icon, 18) : undefined,
-    children: item.children?.length
-      ? item.children.map(convertToMenuOption)
-      : undefined,
-  };
-};
-
-const visibleOptions = computed<MenuOption[]>(() =>
-  visibleItems.value.map(convertToMenuOption),
-);
-
-const dropdownOptions = computed<DropdownOption[]>(() =>
-  hiddenItems.value.map((item) => {
+/** 横向菜单和收纳菜单保留同一棵树，仅图标大小不同。 */
+function menuOptions(items: readonly MenuOptions[], size: number): (MenuOption & DropdownOption)[] {
+  return items.map(item => {
     const icon = getStringIcon(item);
     return {
       key: item.path || item.key || "",
       label: item.meta?.title || item.label || item.name || "",
-      icon: icon ? renderIcon(icon, 16) : undefined,
-      children: item.children?.length
-        ? item.children.map((child) => {
-            const childIcon = getStringIcon(child);
-            return {
-              key: child.path || child.key || "",
-              label: child.meta?.title || child.label || child.name || "",
-              icon: childIcon ? renderIcon(childIcon, 16) : undefined,
-            };
-          })
-        : undefined,
+      disabled: item.disabled,
+      icon: icon ? renderIcon(icon, size) : undefined,
+      children: item.children?.length ? menuOptions(item.children, size) : undefined,
     };
-  }),
-);
+  });
+}
+
+const visibleOptions = computed(() => menuOptions(visibleItems.value, 18));
+const dropdownOptions = computed(() => menuOptions(hiddenItems.value, 16));
+const moreOpen = ref(false);
 
 const handleSelect = (key: string) => {
   if (key) void router.push(key);
