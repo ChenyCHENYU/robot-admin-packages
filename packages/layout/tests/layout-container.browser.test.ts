@@ -5,6 +5,8 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, inject, nextTick } from "vue";
 import { createPinia } from "pinia";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import { NDropdown } from "naive-ui";
+import ResponsiveMenu from "../src/components/ResponsiveMenu/index.vue";
 import C_LayoutContainer from "../src/components/C_LayoutContainer/index.vue";
 import { createSettingsStore } from "../src/stores/settings";
 import { provideLayout } from "../src/composables/createLayoutContext";
@@ -88,6 +90,33 @@ afterEach(() => {
 });
 
 describe("layout container browser contract", () => {
+  it("keeps nested routes and disabled leaves when the horizontal menu overflows", async () => {
+    const pinia = createPinia();
+    const router = await createRouterForTest();
+    const settings = createSettingsStore({ id: "responsive-menu", syncCssVariables: false })(pinia);
+    const leaf = { path: "/reports/orders", label: "Orders", disabled: true };
+    const group = { path: "/reports", label: "Reports", children: [leaf] };
+    const data = [{ path: "/" }, { path: "/demo", children: [group] }];
+    const Host = defineComponent({
+      setup() {
+        provideLayout({ settings, menus: data, isDark: false });
+        return () => h(ResponsiveMenu, { data });
+      },
+    });
+    const wrapper = mount(Host, { global: { plugins: [pinia, router] } });
+    wrappers.push(wrapper);
+    Object.defineProperty(wrapper.get(".responsive-menu").element, "offsetWidth", { value: 100 });
+    await flushPromises();
+    const dropdown = wrapper.getComponent(NDropdown);
+    expect(dropdown.props("options")).toMatchObject([
+      { key: "/demo", children: [{ key: group.path, children: [
+        { key: leaf.path, label: leaf.label, disabled: true },
+      ] }] },
+    ]);
+    await wrapper.get(".responsive-menu__more-btn").trigger("keydown", { key: "ArrowDown" });
+    expect(dropdown.props("show")).toBe(true);
+  });
+
   const modes: LayoutMode[] = [
     "side",
     "top",

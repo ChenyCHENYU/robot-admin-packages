@@ -6,7 +6,7 @@
   <p><strong>把可复用能力做成独立包，让应用专注业务。</strong></p>
   <p>7 个运行时能力包 · 1 个工程工具 · 独立版本 · Bun Workspaces</p>
   <p>
-    <a href="./package.json"><img src="https://img.shields.io/badge/Bun-1.4.2-7295F6?style=flat-square&amp;logo=bun&amp;logoColor=white&amp;labelColor=202A3B" alt="Bun 1.4.2"></a>
+    <a href="./package.json"><img src="https://img.shields.io/badge/Bun-1.5.0-7295F6?style=flat-square&amp;logo=bun&amp;logoColor=white&amp;labelColor=202A3B" alt="Bun 1.5.0"></a>
     <a href="https://github.com/ChenyCHENYU/robot-admin-packages/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/robot-admin-packages/actions/workflows/ci.yml/badge.svg" alt="Workspace quality gate"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square&amp;labelColor=202A3B" alt="MIT License"></a>
   </p>
@@ -33,7 +33,7 @@
 | [@robot-admin/form-validate](./packages/form-validate) | `3.5.0`  | 框架无关 `RuleSpec`，统一 Naive UI、Element Plus 与批量校验               |
 | [@robot-admin/file-utils](./packages/file-utils)       | `3.1.1`  | Excel、CSV、ZIP、图片、下载与可续传分片；按模块子路径消费                 |
 | [@robot-admin/directives](./packages/directives)       | `2.1.0`  | 11 个 Vue 交互指令，应用级适配与生命周期清理                              |
-| [@robot-admin/layout](./packages/layout)               | `3.3.4`  | 6 种布局、设置与宿主上下文；分为 `/core`、`/vue`、`/naive`                |
+| [@robot-admin/layout](./packages/layout)               | `3.3.5`  | 6 种布局、设置与宿主上下文；分为 `/core`、`/vue`、`/naive`                |
 | [@robot-admin/theme](./packages/theme)                 | `0.6.2`  | 设计 Token、明暗状态和 UI 适配；分为 `/tokens`、`/core`、`/vue`、`/naive` |
 | [@robot-admin/git-standards](./packages/git-standards) | `1.0.6`  | `init` / `doctor` CLI，生成团队 Git、Lint 与格式化配置                    |
 
@@ -74,7 +74,7 @@ const error = await validateValue("robot@example.com", [
 
 ### 维护本仓库
 
-仓库固定使用 **Bun 1.4.2**：
+仓库固定使用 **Bun 1.5.0**：
 
 ```bash
 git clone https://github.com/ChenyCHENYU/robot-admin-packages.git
