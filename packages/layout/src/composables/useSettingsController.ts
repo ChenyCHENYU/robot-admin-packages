@@ -142,9 +142,9 @@ export function useSettingsController(options: SettingsControllerOptions) {
     else if (userAgent.includes("Safari")) browser = "Safari";
 
     if (userAgent.includes("Windows")) os = "Windows";
+    else if (/iPhone|iPad|iPod/.test(userAgent)) os = "iOS";
     else if (userAgent.includes("Mac")) os = "macOS";
     else if (userAgent.includes("Android")) os = "Android";
-    else if (userAgent.includes("iOS")) os = "iOS";
     else if (userAgent.includes("Linux")) os = "Linux";
 
     return {
@@ -188,6 +188,11 @@ export function useSettingsController(options: SettingsControllerOptions) {
     try {
       store.resetSettings();
       await store.updateThemeMode(store.themeMode);
+      // 外观同步成功后再清理临时效果，失败时继续保留用户的现场。
+      grayMode.value = initialGrayMode;
+      colorWeakMode.value = initialColorWeakMode;
+      watermarkEnabled.value = false;
+      watermarkText.value = options.watermarkText ?? "Robot Admin";
     } catch (error) {
       store.$patch(previousSettings);
       throw error;

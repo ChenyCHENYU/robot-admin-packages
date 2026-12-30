@@ -1,3 +1,5 @@
+import { compile } from "sass";
+import { fileURLToPath } from "node:url";
 import { ref } from "vue";
 import { darkTheme, lightTheme } from "naive-ui";
 import { describe, expect, it } from "vitest";
@@ -60,3 +62,18 @@ describe("Naive UI theme adapter", () => {
     expect(binding.themeOverrides.value.common?.primaryColor).toBe("#409eff");
   });
 });
+
+// Naive UI 把 Provider 与组件级圆角写在元素上，风格表只提供回退值。
+it.each(["glass-morphism", "corporate-minimal", "dark-tech"])(
+  "%s preserves control radii supplied by the provider",
+  (style) => {
+    const path = fileURLToPath(
+      new URL("../src/themes/" + style + ".scss", import.meta.url),
+    );
+    const { css } = compile(path);
+    for (const selector of [".n-button", ".n-input", ".n-base-selection"]) {
+      const rule = css.split(selector + " {")[1]?.split("}")[0];
+      expect(rule).toContain("--n-border-radius: var(--dt-radius-sm);");
+    }
+  },
+);

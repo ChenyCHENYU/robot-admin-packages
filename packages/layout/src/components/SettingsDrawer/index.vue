@@ -7,179 +7,265 @@
 <template>
   <NDrawer
     v-model:show="visible"
-    :width="width"
+    :width="`min(100vw, ${width}px)`"
     placement="right"
     :trap-focus="true"
     :block-scroll="true"
   >
-    <NDrawerContent title="⚙️ 布局配置" closable>
-      <NTabs v-model:value="activeTab" animated class="settings-tabs">
-        <!-- 外观 Tab -->
-        <NTabPane name="appearance" tab="🎨 外观">
-          <slot name="appearance-prepend" :settings="settingsStore" />
-          <!-- 预设方案网格 -->
-          <div class="settings-section">
-            <div class="preset-grid">
+    <NDrawerContent
+      closable
+      class="ra-settings"
+      :style="{
+        '--sd-surface': theme.cardColor,
+        '--sd-text': theme.textColor1,
+        '--sd-secondary': theme.textColor2,
+        '--sd-line': theme.borderColor,
+        '--sd-primary': settingsStore.primaryColor,
+      }"
+    >
+      <template #header>
+        <span class="drawer-title">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+            <circle cx="9" cy="7" r="2" />
+            <circle cx="15" cy="17" r="2" />
+          </svg>
+          布局配置
+        </span>
+      </template>
+      <NTabs v-model:value="activeTab" type="segment" class="settings-tabs">
+        <!-- 每个面板独立挂载，避免切换时继承其他面板的 DOM 属性和滚动位置。 -->
+        <NTabPane key="appearance" name="appearance" class="appearance-pane">
+          <template #tab>
+            <button
+              type="button"
+              class="tab-label"
+              :aria-pressed="activeTab === 'appearance'"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M12 3a9 9 0 1 0 0 18c3 0 1-3 1-4.5 0-1.5 2-2 4-2 3 0 4-2 4-4C21 6 17 3 12 3Z"
+                />
+                <path
+                  d="M7.5 11h.1m3-3.5h.1m4.5 0h.1m2.3 3.2h.1"
+                  stroke-width="2.7"
+                />
+              </svg>
+              外观
+            </button>
+          </template>
+          <div
+            class="appearance-preview"
+            :style="{ '--preview-radius': settingsStore.borderRadiusValue }"
+          >
+            <div>
+              <span class="preview-caption">当前搭配</span>
+              <strong>{{ currentPreset?.name ?? "自定义" }}</strong>
+              <span class="preview-summary">
+                {{ layoutMode?.label }} · {{ settingsStore.borderRadiusValue }}
+              </span>
+            </div>
+            <div
+              class="preview-window"
+              :data-layout="settingsStore.layoutMode"
+              aria-hidden="true"
+            >
+              <div class="preview-rail">
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
               <div
-                v-for="preset in THEME_PRESETS"
-                :key="preset.name"
-                class="preset-card"
-                :class="{ active: isCurrentPreset(preset) }"
-                role="button"
-                tabindex="0"
-                :aria-pressed="isCurrentPreset(preset)"
-                @click="handleApplyPreset(preset)"
-                @keydown.enter="handleApplyPreset(preset)"
-                @keydown.space.prevent="handleApplyPreset(preset)"
+                class="preview-main"
+                :key="replay"
+                :data-motion="replay && settingsStore.transitionName"
               >
-                <div class="preset-icon">{{ preset.icon }}</div>
-                <div class="preset-name">{{ preset.name }}</div>
-                <div class="preset-color">
-                  <span
-                    class="color-dot"
-                    :style="{ backgroundColor: preset.primaryColor }"
-                  ></span>
+                <div class="preview-top">
+                  <i />
+                  <i />
                 </div>
+                <div class="preview-metrics">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <svg viewBox="0 0 142 42" preserveAspectRatio="none">
+                  <path
+                    fill="currentColor"
+                    opacity=".12"
+                    d="M0 34 21 23 36 27 58 10 76 18 92 15 114 23 142 4V42H0Z"
+                  />
+                  <path
+                    stroke="currentColor"
+                    stroke-width="1.9" vector-effect="non-scaling-stroke"
+                    fill="none"
+                    d="M0 34 21 23 36 27 58 10 76 18 92 15 114 23 142 4"
+                  />
+                </svg>
               </div>
             </div>
           </div>
-
-          <!-- 主题模式 -->
           <div class="settings-section">
-            <div class="section-title">主题模式</div>
-            <NRadioGroup
-              :value="settingsStore.themeMode"
-              class="mode-group"
-              @update:value="handleThemeModeChange"
-            >
-              <NRadioButton value="light">
-                <span class="i-mdi:white-balance-sunny mr-1"></span>
-                浅色
-              </NRadioButton>
-              <NRadioButton value="dark">
-                <span class="i-mdi:moon-waning-crescent mr-1"></span>
-                深色
-              </NRadioButton>
-              <NRadioButton value="system">
-                <span class="i-mdi:theme-light-dark mr-1"></span>
-                自动
-              </NRadioButton>
-            </NRadioGroup>
+            <div class="setting-item">
+              <span>主题模式</span>
+              <NRadioGroup
+                :value="settingsStore.themeMode"
+                aria-label="主题模式"
+                name="ra-settings-mode"
+                @update:value="handleThemeModeChange"
+              >
+                <NRadioButton value="light">浅色</NRadioButton>
+                <NRadioButton value="dark">深色</NRadioButton>
+                <NRadioButton value="system">自动</NRadioButton>
+              </NRadioGroup>
+            </div>
+            <slot
+              name="appearance-prepend"
+              :settings="settingsStore"
+              :presets="presets"
+            />
           </div>
-
-          <!-- 主题色 -->
           <div class="settings-section">
-            <div class="section-title">主题色</div>
-            <div class="color-picker-wrapper">
-              <NColorPicker
-                v-model:value="settingsStore.primaryColor"
-                :show-alpha="false"
-                :swatches="COLOR_SWATCHES"
-                :actions="['confirm']"
-              />
-              <span class="color-value">{{ settingsStore.primaryColor }}</span>
+            <div class="section-title">
+              <span>主题色</span>
+              <div class="custom-color">
+                <NColorPicker
+                  size="small"
+                  v-model:value="settingsStore.primaryColor"
+                  :show-alpha="false"
+                  :modes="['hex']"
+                  :swatches="COLOR_SWATCHES"
+                  :actions="['confirm']"
+                >
+                  <template #label>
+                    <button
+                      type="button"
+                      class="color-value"
+                      aria-label="自定义主题色"
+                    >
+                      {{ settingsStore.primaryColor }}
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4" />
+                      </svg>
+                    </button>
+                  </template>
+                </NColorPicker>
+              </div>
+            </div>
+            <div class="preset-grid">
+              <button
+                v-for="preset in presets"
+                :key="preset.name"
+                type="button"
+                class="preset-card"
+                :style="{ '--swatch': preset.primaryColor }"
+                :aria-pressed="currentPreset === preset"
+                @click="handleApplyPreset(preset)"
+              >
+                <span class="swatch" aria-hidden="true"></span>
+                {{ preset.name }}
+              </button>
             </div>
           </div>
 
-          <!-- 圆角大小 -->
           <div class="settings-section">
-            <div class="section-title">圆角大小</div>
-            <NRadioGroup
-              v-model:value="settingsStore.borderRadius"
-              class="radius-group"
-            >
-              <NRadioButton value="small">小 (4px)</NRadioButton>
-              <NRadioButton value="medium">中 (6px)</NRadioButton>
-              <NRadioButton value="large">大 (8px)</NRadioButton>
-            </NRadioGroup>
-          </div>
-
-          <!-- 页面动画 -->
-          <div class="settings-section">
-            <div class="section-title">页面动画</div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-sm">启用动画</span>
-              <NSwitch v-model:value="settingsStore.enableTransition" />
+            <div class="setting-item">
+              <span>控件圆角</span>
+              <NRadioGroup
+                v-model:value="settingsStore.borderRadius"
+                aria-label="控件圆角"
+                name="ra-settings-radius"
+              >
+                <NRadioButton value="small"><i class="corner" aria-hidden="true" />小 (4px)</NRadioButton>
+                <NRadioButton value="medium"><i class="corner" aria-hidden="true" />中 (6px)</NRadioButton>
+                <NRadioButton value="large"><i class="corner" aria-hidden="true" />大 (8px)</NRadioButton>
+              </NRadioGroup>
+            </div>
+            <div class="setting-item">
+              <span>页面动画</span>
+              <button
+                type="button"
+                class="play-motion"
+                :disabled="!settingsStore.shouldEnableTransition"
+                @click="previewMotion"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg>
+                试播
+              </button>
+              <NSwitch
+                :value="settingsStore.shouldEnableTransition"
+                @update:value="toggleMotion"
+                size="small"
+                aria-label="启用动画"
+              />
             </div>
             <NRadioGroup
               v-model:value="settingsStore.transitionType"
-              :disabled="!settingsStore.enableTransition"
+              aria-label="动画类型"
+              name="ra-settings-motion"
+              :disabled="!settingsStore.shouldEnableTransition"
+              @update:value="!reducedMotion && previewMotion()"
               class="transition-group"
             >
               <NRadioButton value="fade">淡入</NRadioButton>
               <NRadioButton value="slide">滑动</NRadioButton>
               <NRadioButton value="zoom">缩放</NRadioButton>
-              <NRadioButton value="none">无</NRadioButton>
             </NRadioGroup>
-          </div>
-
-          <!-- 恢复默认 -->
-          <div class="settings-section">
-            <NButton block secondary @click="handleResetAppearance">
-              <template #icon>
-                <span class="i-mdi:restore"></span>
-              </template>
-              恢复外观默认设置
-            </NButton>
           </div>
           <slot name="appearance-append" :settings="settingsStore" />
         </NTabPane>
 
-        <!-- 布局 Tab -->
-        <NTabPane name="layout" tab="📐 布局">
+        <NTabPane key="layout" name="layout" class="layout-pane">
+          <template #tab>
+            <button
+              type="button"
+              class="tab-label"
+              :aria-pressed="activeTab === 'layout'"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M3 9h18M10 9v11" />
+              </svg>
+              布局
+            </button>
+          </template>
           <slot name="layout-prepend" :settings="settingsStore" />
           <!-- 布局模式 -->
           <div class="settings-section">
             <div class="section-title">布局模式</div>
+            <p class="mode-hint">{{ layoutMode?.hint }}</p>
             <div class="layout-grid">
-              <div
+              <button
                 v-for="mode in LAYOUT_MODE_OPTIONS"
                 :key="mode.value"
+                type="button"
                 class="layout-item"
-                :class="{
-                  active: settingsStore.layoutMode === mode.value,
-                  disabled: mode.disabled,
-                }"
-                role="button"
-                :tabindex="mode.disabled ? -1 : 0"
-                :aria-disabled="mode.disabled"
+                :disabled="mode.disabled"
                 :aria-pressed="settingsStore.layoutMode === mode.value"
-                @click.stop="handleLayoutChange(mode.value, mode.disabled)"
-                @keydown.enter.stop="
-                  handleLayoutChange(mode.value, mode.disabled)
-                "
-                @keydown.space.stop.prevent="
-                  handleLayoutChange(mode.value, mode.disabled)
-                "
+                @click="settingsStore.layoutMode = mode.value"
               >
-                <div class="layout-screenshot">
-                  <svg
-                    class="layout-svg"
-                    viewBox="0 0 56 48"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <g v-html="mode.svg"></g>
-                  </svg>
-                </div>
-                <div class="layout-label">
-                  {{ mode.label }}
-                  <span v-if="mode.disabled" class="badge-soon">敬请期待</span>
-                </div>
-              </div>
+                <svg class="layout-svg" viewBox="0 0 56 48" aria-hidden="true">
+                  <g v-html="mode.svg"></g>
+                </svg>
+                {{ mode.label }}
+                <span v-if="mode.disabled">敬请期待</span>
+              </button>
             </div>
           </div>
 
           <slot name="layout-after-mode" :settings="settingsStore" />
 
           <div
-            class="settings-section menu-expand-section"
+            v-if="sideMenu"
+            class="settings-section menu-expand-section setting-item"
             data-menu-expand-mode="built-in"
           >
-            <div class="section-title">菜单展开方式</div>
+            <span>菜单展开方式</span>
             <NRadioGroup
               v-model:value="settingsStore.menuExpandMode"
-              class="menu-expand-group"
+              aria-label="菜单展开方式"
+              name="ra-settings-expand"
             >
               <NRadioButton value="inline">传统展开</NRadioButton>
               <NRadioButton value="panel">右侧面板</NRadioButton>
@@ -189,201 +275,234 @@
           <!-- 界面元素 -->
           <div class="settings-section">
             <div class="section-title">界面元素</div>
-            <div class="setting-item">
+            <div class="element-grid">
+            <div v-if="fullHeader" class="setting-item">
               <span>显示面包屑</span>
-              <NSwitch v-model:value="settingsStore.showBreadcrumb" />
+              <NSwitch
+                v-model:value="settingsStore.showBreadcrumb"
+                size="small"
+                aria-label="显示面包屑"
+              />
             </div>
-            <div class="setting-item">
+            <div v-if="fullHeader" class="setting-item">
               <span>显示面包屑图标</span>
               <NSwitch
                 v-model:value="settingsStore.showBreadcrumbIcon"
+                size="small"
+                aria-label="显示面包屑图标"
                 :disabled="!settingsStore.showBreadcrumb"
               />
             </div>
             <div class="setting-item">
               <span>显示标签页</span>
-              <NSwitch v-model:value="settingsStore.showTagsView" />
+              <NSwitch
+                v-model:value="settingsStore.showTagsView"
+                size="small"
+                aria-label="显示标签页"
+              />
             </div>
             <div class="setting-item">
               <span>显示页脚</span>
-              <NSwitch v-model:value="settingsStore.showFooter" />
+              <NSwitch
+                v-model:value="settingsStore.showFooter"
+                size="small"
+                aria-label="显示页脚"
+              />
+            </div>
             </div>
           </div>
 
-          <!-- 尺寸调整 -->
-          <div class="settings-section">
+          <div v-if="sizes.length" class="settings-section">
             <div class="section-title">尺寸调整</div>
-            <div class="slider-item">
-              <div class="slider-label">
-                <span>侧边栏宽度</span>
-                <span class="slider-value"
-                  >{{ settingsStore.sidebarWidth }}px</span
-                >
-              </div>
+            <div v-for="size in sizes" :key="size.key" class="slider-item">
+              <span>{{ size.label }}</span>
               <NSlider
-                v-model:value="settingsStore.sidebarWidth"
-                :min="180"
-                :max="280"
-                :step="10"
-                :marks="{ 180: '180', 220: '220', 280: '280' }"
+                v-model:value="settingsStore[size.key]"
+                :aria-label="size.label"
+                :min="size.min"
+                :max="size.max"
+                :step="size.step"
               />
-            </div>
-            <div class="slider-item">
-              <div class="slider-label">
-                <span>头部高度</span>
-                <span class="slider-value"
-                  >{{ settingsStore.headerHeight }}px</span
-                >
-              </div>
-              <NSlider
-                v-model:value="settingsStore.headerHeight"
-                :min="48"
-                :max="64"
-                :step="4"
-                :marks="{ 48: '48', 56: '56', 64: '64' }"
-              />
+              <span class="slider-value">{{ settingsStore[size.key] }} px</span>
             </div>
           </div>
 
-          <!-- 恢复默认 -->
-          <div class="settings-section">
-            <NButton block secondary @click="handleResetLayout">
-              <template #icon>
-                <span class="i-mdi:restore"></span>
-              </template>
-              恢复布局默认设置
-            </NButton>
-          </div>
           <slot name="layout-append" :settings="settingsStore" />
         </NTabPane>
 
         <!-- 功能 Tab -->
-        <NTabPane name="features" tab="🔧 功能">
+        <NTabPane key="features" name="features" class="features-pane">
+          <template #tab>
+            <button
+              type="button"
+              class="tab-label"
+              :aria-pressed="activeTab === 'features'"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M14 4a6 6 0 0 0-7 7L3 16a3 3 0 0 0 5 4l5-5a6 6 0 0 0 7-7l-4 4-4-4 2-4Z"
+                />
+              </svg>
+              功能
+            </button>
+          </template>
           <slot name="features-prepend" :settings="settingsStore" />
+          <!-- 显示辅助 -->
+          <div class="settings-section">
+            <div class="section-title">显示辅助</div>
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>灰色模式</span>
+                <span class="setting-desc">将页面转换为黑白显示</span>
+              </div>
+              <NSwitch
+                v-model:value="grayMode"
+                size="small"
+                aria-label="灰色模式"
+              />
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>色弱模式</span>
+                <span class="setting-desc">反转部分色彩，可按需开启</span>
+              </div>
+              <NSwitch
+                v-model:value="colorWeakMode"
+                size="small"
+                aria-label="色弱模式"
+              />
+            </div>
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>启用水印</span>
+                <span class="setting-desc">在页面上叠加自定义文字</span>
+              </div>
+              <NSwitch
+                v-model:value="watermarkEnabled"
+                size="small"
+                aria-label="启用水印"
+              />
+            </div>
+            <div v-if="watermarkEnabled" class="more-options">
+              <NInput
+                v-model:value="watermarkText"
+                placeholder="请输入水印内容"
+                aria-label="水印内容"
+                size="small"
+              />
+            </div>
+          </div>
+
+          <!-- 配置管理 -->
+          <div class="settings-section">
+            <div class="section-title">配置管理
+              <button type="button" class="copy-action" @click="copyConfig">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V4c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v1" /></svg>
+                复制配置
+              </button>
+            </div>
+            <p class="setting-desc">复制或导出为 JSON，包含布局、外观与水印内容。</p>
+            <div class="action-buttons-grid">
+              <NButton secondary @click="handleExportConfig">
+                <template #icon>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+                  </svg>
+                </template>
+                导出配置
+              </NButton>
+              <NButton secondary @click="handleImportConfig">
+                <template #icon>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5" />
+                  </svg>
+                </template>
+                导入配置
+              </NButton>
+            </div>
+          </div>
           <!-- 缓存管理 -->
           <div class="settings-section">
-            <div class="section-title">缓存管理</div>
+            <div class="section-title">页面维护</div>
             <div class="action-buttons-grid">
               <NButton secondary @click="handleClearCache">
                 <template #icon>
-                  <span class="i-mdi:delete-sweep"></span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M3 6h13M7 6V3h5v3M5 6l1 14h7l1-14M17 10h5m-5 4h4m-4 4h3"
+                    />
+                  </svg>
                 </template>
                 清除缓存
               </NButton>
               <NButton secondary @click="handleReload">
                 <template #icon>
-                  <span class="i-mdi:refresh"></span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M20 4v6h-6M20 10a8 8 0 1 0 0 5" />
+                  </svg>
                 </template>
                 重新加载
               </NButton>
             </div>
           </div>
 
-          <!-- 配置管理 -->
-          <div class="settings-section">
-            <div class="section-title">配置管理</div>
-            <div class="action-buttons-grid">
-              <NButton secondary @click="handleExportConfig">
-                <template #icon>
-                  <span class="i-mdi:download"></span>
-                </template>
-                导出配置
-              </NButton>
-              <NButton secondary @click="handleImportConfig">
-                <template #icon>
-                  <span class="i-mdi:upload"></span>
-                </template>
-                导入配置
-              </NButton>
-            </div>
-            <NButton
-              block
-              type="error"
-              secondary
-              class="mt-2"
-              @click="handleReset"
-            >
-              <template #icon>
-                <span class="i-mdi:restore"></span>
-              </template>
-              重置所有配置
-            </NButton>
-          </div>
-
-          <!-- 系统模式 -->
-          <div class="settings-section">
-            <div class="section-title">系统模式</div>
-            <div class="setting-item">
-              <div class="setting-label">
-                <span>灰色模式</span>
-                <span class="setting-desc">用于哀悼日场景</span>
-              </div>
-              <NSwitch v-model:value="grayMode" />
-            </div>
-            <div class="setting-item">
-              <div class="setting-label">
-                <span>色弱模式</span>
-                <span class="setting-desc">提供无障碍访问支持</span>
-              </div>
-              <NSwitch v-model:value="colorWeakMode" />
-            </div>
-          </div>
-
-          <!-- 水印设置 -->
-          <div class="settings-section">
-            <div class="section-title">水印设置</div>
-            <div class="setting-item">
-              <span>启用水印</span>
-              <NSwitch v-model:value="watermarkEnabled" />
-            </div>
-            <div v-if="watermarkEnabled" class="mt-2">
-              <NInput
-                v-model:value="watermarkText"
-                placeholder="请输入水印内容"
-                size="small"
-              />
-            </div>
-          </div>
-
           <!-- 系统信息 -->
           <div class="settings-section">
             <div class="section-title">系统信息</div>
-            <div class="system-info">
-              <div class="info-item">
-                <span class="info-label">浏览器</span>
-                <span class="info-value">{{ systemInfo.browser }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">操作系统</span>
-                <span class="info-value">{{ systemInfo.os }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">屏幕分辨率</span>
-                <span class="info-value">{{ systemInfo.resolution }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">设备像素比</span>
-                <span class="info-value">{{ systemInfo.pixelRatio }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">语言</span>
-                <span class="info-value">{{ systemInfo.language }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">时区</span>
-                <span class="info-value">{{ systemInfo.timezone }}</span>
-              </div>
-            </div>
+            <dl class="system-info">
+              <dt>运行环境</dt>
+              <dd>{{ systemInfo.browser }} · {{ systemInfo.os }}</dd>
+              <dt>屏幕分辨率</dt>
+              <dd>{{ systemInfo.resolution }} · {{ systemInfo.pixelRatio }}</dd>
+              <dt>语言与时区</dt>
+              <dd>{{ systemInfo.language }} · {{ systemInfo.timezone }}</dd>
+            </dl>
           </div>
           <slot name="features-append" :settings="settingsStore" />
         </NTabPane>
       </NTabs>
+      <template #footer>
+        <template v-if="activeTab === 'features'">
+          <NButton
+              type="error"
+              text
+              size="small"
+              @click="handleReset"
+            >
+              <template #icon>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 5v6h6M4 10a8 8 0 1 1 2 8" />
+                </svg>
+              </template>
+              重置所有配置
+            </NButton>
+        </template>
+        <template v-else>
+        <button
+          type="button"
+          class="restore"
+          @click="
+            activeTab === 'appearance'
+              ? handleResetAppearance()
+              : handleResetLayout()
+          "
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 5v6h6M4 10a8 8 0 1 1 2 8" />
+          </svg>
+          {{
+            activeTab === "appearance" ? "恢复外观默认设置" : "恢复布局默认设置"
+          }}
+        </button>
+        </template>
+        <span class="live-indicator">即时预览</span>
+      </template>
     </NDrawerContent>
   </NDrawer>
 </template>
 
 <script setup lang="ts">
-import { ref, inject } from "vue";
+import { computed, ref, inject } from "vue";
 import {
   NDrawer,
   NDrawerContent,
@@ -396,6 +515,7 @@ import {
   NButton,
   NSlider,
   NInput,
+  useThemeVars,
   useMessage,
   useDialog,
 } from "naive-ui";
@@ -408,20 +528,23 @@ import {
   useSettingsController,
 } from "../../composables/useSettingsController";
 import { LAYOUT_SETTINGS_KEY } from "../../composables/useLayoutContext";
-import { COLOR_SWATCHES, LAYOUT_MODE_OPTIONS, THEME_PRESETS } from "./data";
+import { COLOR_SWATCHES, THEME_PRESETS } from "../../constants";
+import { LAYOUT_MODE_OPTIONS, LAYOUT_SIZES } from "./data";
 import type {
   SettingsDrawerActions,
-  LayoutMode,
   ThemeMode,
   ThemePreset,
 } from "../../types";
 
-// ============ 数据定义 ============
+defineOptions({ name: "SettingsDrawer" });
+const emit = defineEmits<{ resetAppearance: [] }>();
 
 const props = withDefaults(
   defineProps<{
     /** 抽屉宽度，默认 380px */
     width?: number;
+    /** 替换抽屉色板，宿主可按需合并内置 THEME_PRESETS。 */
+    presets?: readonly ThemePreset[];
     /** 显式设置 Store；优先级高于 setupLayout 注入和默认 Store */
     store?: SettingsStoreInstance;
     /** 由宿主实现的缓存清理、页面刷新等高副作用操作 */
@@ -431,6 +554,7 @@ const props = withDefaults(
   }>(),
   {
     width: 380,
+    presets: () => THEME_PRESETS,
     maxImportBytes: 1024 * 1024,
   },
 );
@@ -451,27 +575,51 @@ const settingsController = useSettingsController({
 const { colorWeakMode, grayMode, systemInfo, watermarkEnabled, watermarkText } =
   settingsController;
 
-// 处理布局切换 - 阻止抽屉关闭
-const handleLayoutChange = (value: LayoutMode, disabled?: boolean) => {
-  if (disabled) return;
-  settingsStore.layoutMode = value;
-};
+const theme = useThemeVars();
+const currentPreset = computed(() =>
+  props.presets.find(
+    (preset) =>
+      preset.primaryColor.toLowerCase() ===
+      settingsStore.primaryColor.toLowerCase(),
+  ),
+);
+const layoutMode = computed(
+  () =>
+    LAYOUT_MODE_OPTIONS.find((mode) => mode.value === settingsStore.layoutMode)
+      ,
+);
 
-// ============ 方法 ============
+const sideMenu = computed(() => settingsStore.layoutMode === "side");
+// 这两种布局使用完整页头，其余布局只使用头部操作区。
+const fullHeader = computed(() => sideMenu.value || settingsStore.layoutMode === "mix");
+const sizes = computed(() => LAYOUT_SIZES.filter(({key}) => {
+  if (key === "tagsViewHeight") return settingsStore.showTagsView;
+  if (key === "headerHeight") return fullHeader.value;
+  return sideMenu.value;
+}));
 
-/**
- * 判断是否是当前预设
- */
-const isCurrentPreset = (preset: ThemePreset) => {
-  return settingsStore.primaryColor === preset.primaryColor;
-};
+// 兼容旧配置的 none。关闭只暂停，重新打开保留原先选择。
+function toggleMotion(enabled: boolean) {
+  if (enabled && settingsStore.transitionType === "none") {
+    const fallback = settingsStore.defaults.transitionType;
+    settingsStore.transitionType = fallback === "none" ? "slide" : fallback;
+  }
+  settingsStore.enableTransition = enabled;
+}
 
-/**
- * 应用预设方案
- */
-const handleApplyPreset = (preset: ThemePreset) => {
-  void settingsController.applyPreset(preset);
-  message.success(`已应用「${preset.name}」主题方案`);
+// 跟随系统减少动效偏好，仍允许用户主动试播。
+const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const replay = ref(0);
+function previewMotion() {
+  replay.value++;
+}
+
+const handleApplyPreset = async (preset: ThemePreset) => {
+  try {
+    await settingsController.applyPreset(preset);
+  } catch {
+    message.error("应用主题方案失败");
+  }
 };
 
 const handleThemeModeChange = async (mode: ThemeMode) => {
@@ -488,6 +636,7 @@ const handleThemeModeChange = async (mode: ThemeMode) => {
 const handleResetAppearance = async () => {
   try {
     await settingsController.resetAppearance();
+    emit("resetAppearance");
     message.success("已恢复外观默认设置");
   } catch {
     message.error("恢复外观默认设置失败");
@@ -508,12 +657,13 @@ const handleResetLayout = () => {
 const handleReset = () => {
   dialog.warning({
     title: "确认重置",
-    content: "确定要恢复默认配置吗？此操作不可撤销。",
+    content: "将恢复外观与布局默认值，关闭自定义水印并还原显示辅助。建议先导出当前配置。",
     positiveText: "确认",
     negativeText: "取消",
     onPositiveClick: async () => {
       try {
         await settingsController.resetAll();
+        emit("resetAppearance");
         message.success("已恢复默认配置");
       } catch {
         message.error("恢复默认配置失败");
@@ -528,7 +678,7 @@ const handleReset = () => {
 const handleClearCache = () => {
   dialog.warning({
     title: "确认清除",
-    content: "确定要清除浏览器缓存吗？",
+    content: "确认清除应用缓存吗？",
     positiveText: "确认",
     negativeText: "取消",
     onPositiveClick: async () => {
@@ -552,6 +702,15 @@ const handleClearCache = () => {
 const handleReload = () => {
   settingsController.reloadPage();
 };
+
+async function copyConfig() {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(settingsController.createExportConfig(), null, 2));
+    message.success("配置已复制");
+  } catch {
+    message.warning("无法写入剪贴板，请使用导出配置");
+  }
+}
 
 /**
  * 导出配置

@@ -90,7 +90,7 @@ html[data-design-style="glass-morphism"] body {
  * ========================================= */
 
 [data-design-style="glass-morphism"] .n-button {
-  --n-border-radius: var(--dt-radius-sm) !important;
+  --n-border-radius: var(--dt-radius-sm);
   transition: transform var(--dt-transition-fast),
     box-shadow var(--dt-transition-fast),
     opacity var(--dt-transition-fast) !important;
@@ -104,11 +104,11 @@ html[data-design-style="glass-morphism"] body {
 }
 
 [data-design-style="glass-morphism"] .n-input {
-  --n-border-radius: var(--dt-radius-sm) !important;
+  --n-border-radius: var(--dt-radius-sm);
 }
 
 [data-design-style="glass-morphism"] .n-base-selection {
-  --n-border-radius: var(--dt-radius-sm) !important;
+  --n-border-radius: var(--dt-radius-sm);
 }
 
 [data-design-style="glass-morphism"] .n-data-table {

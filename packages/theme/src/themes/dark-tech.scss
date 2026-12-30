@@ -81,7 +81,7 @@
 
   /* --- NButton --- */
   .n-button {
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
     transition: border-color var(--dt-transition),
                 box-shadow var(--dt-transition) !important;
   }
@@ -128,7 +128,7 @@
   .n-input {
     --n-color: var(--dt-input-bg) !important;
     --n-border: 1px solid var(--dt-input-border) !important;
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
     transition: border-color var(--dt-transition),
                 box-shadow var(--dt-transition) !important;
 
@@ -140,7 +140,7 @@
 
   .n-base-selection {
     --n-border: 1px solid var(--dt-input-border) !important;
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
     --n-color: var(--dt-input-bg) !important;
   }
 

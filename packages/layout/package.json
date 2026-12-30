@@ -1,6 +1,6 @@
 {
   "name": "@robot-admin/layout",
-  "version": "3.3.5",
+  "version": "3.4.0",
   "description": "Composable Vue layout and settings system for Robot Admin",
   "type": "module",
   "keywords": [
@@ -99,8 +99,8 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "vue-router": "^4.0.0",
-    "pinia": "^2.0.0 || ^3.0.0",
+    "vue-router": "^4.0.0 || ^5.0.0",
+    "pinia": "^2.0.0 || ^3.0.0 || ^4.0.0",
     "naive-ui": "^2.38.0"
   },
   "peerDependenciesMeta": {

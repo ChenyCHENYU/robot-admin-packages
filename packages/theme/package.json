@@ -1,6 +1,6 @@
 {
   "name": "@robot-admin/theme",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Layered theme primitives, Pinia store and Naive UI adapter for Robot Admin",
   "type": "module",
   "keywords": [
@@ -112,7 +112,7 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "pinia": "^2.0.0 || ^3.0.0",
+    "pinia": "^2.0.0 || ^3.0.0 || ^4.0.0",
     "naive-ui": "^2.38.0"
   },
   "peerDependenciesMeta": {
