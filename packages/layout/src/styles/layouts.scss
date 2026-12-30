@@ -62,8 +62,15 @@ $legacy-menu-scope: ":not(:where([data-ra-sidebar-menu] *))";
 
 // ==================== 内容区域样式 ====================
 .layout-container .content-with-header {
-  margin-top: 100px;
-  height: calc(100vh - 150px);
+  margin-top: var(--ra-layout-header-offset, 100px);
+  min-height: 0;
+}
+
+// Side 与 Mix 共用绝对定位的页头，页脚由插槽决定实际高度。
+.layout-container .n-layout-scroll-container:has(> .content-with-header) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .layout-container .app-content {

@@ -70,7 +70,7 @@
 
   /* --- NButton --- */
   .n-button {
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
     transition: all var(--dt-transition) !important;
   }
 
@@ -82,12 +82,12 @@
 
   /* --- NInput --- */
   .n-input {
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
     transition: border-color var(--dt-transition) !important;
   }
 
   .n-base-selection {
-    --n-border-radius: var(--dt-radius-sm) !important;
+    --n-border-radius: var(--dt-radius-sm);
   }
 
   /* --- NDataTable --- */

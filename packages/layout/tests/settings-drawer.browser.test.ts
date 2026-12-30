@@ -7,7 +7,11 @@ import { createPinia } from "pinia";
 import { NDialogProvider, NMessageProvider } from "naive-ui";
 import SettingsDrawer from "../src/components/SettingsDrawer/index.vue";
 import { createSettingsStore } from "../src/stores/settings";
-import type { SettingsDrawerActions, SettingsStoreOptions } from "../src/types";
+import type {
+  SettingsDrawerActions,
+  SettingsStoreOptions,
+  ThemePreset,
+} from "../src/types";
 
 const wrappers: VueWrapper[] = [];
 
@@ -21,12 +25,12 @@ function findButton(text: string): HTMLButtonElement {
   return button;
 }
 
-async function openFeaturesTab() {
+async function openTab(label: string) {
   const tab = [...document.body.querySelectorAll(".n-tabs-tab")].find((item) =>
-    item.textContent?.includes("功能"),
+    item.textContent?.includes(label),
   );
   if (!(tab instanceof HTMLElement)) {
-    throw new Error("未找到功能页签");
+    throw new Error("未找到页签 " + label);
   }
   tab.click();
   await nextTick();
@@ -35,9 +39,11 @@ async function openFeaturesTab() {
 
 function mountDrawer({
   actions,
+  presets,
   storeOptions = {},
 }: {
   actions?: SettingsDrawerActions;
+  presets?: ThemePreset[];
   storeOptions?: SettingsStoreOptions;
 } = {}) {
   const pinia = createPinia();
@@ -57,6 +63,7 @@ function mountDrawer({
                   show: true,
                   store,
                   actions,
+                  presets,
                 }),
             }),
         });
@@ -113,6 +120,43 @@ describe("SettingsDrawer browser interactions", () => {
     expect(document.body.textContent).toContain("布局配置");
   });
 
+  it("uses one palette, previews live settings and preserves custom colors across tabs", async () => {
+    const { store } = mountDrawer({
+      presets: [
+        { name: "深蓝", primaryColor: "#305AE8", icon: "" },
+        { name: "松青", primaryColor: "#087667", icon: "" },
+      ],
+      storeOptions: { defaults: { primaryColor: "#305ae8" } },
+    });
+    await flushPromises();
+    expect(document.querySelectorAll(".preset-card")).toHaveLength(2);
+    expect(findButton("深蓝").getAttribute("aria-pressed")).toBe("true");
+    findButton("松青").click();
+    await flushPromises();
+    expect(store.primaryColor).toBe("#087667");
+    expect(
+      document.querySelector(".appearance-preview")?.textContent,
+    ).toContain("松青");
+    store.primaryColor = "#a16207";
+    store.borderRadius = "large";
+    await openTab("功能");
+    await openTab("布局");
+    await openTab("外观");
+    expect(
+      document.querySelector(".preview-window")?.getAttribute("data-layout"),
+    ).toBe("side");
+    expect(
+      document.querySelector(".appearance-preview")?.textContent,
+    ).toContain("自定义");
+    expect(document.querySelector(".preview-summary")?.textContent).toContain(
+      "8px",
+    );
+    expect(
+      document.querySelector('.preset-card[aria-pressed="true"]'),
+    ).toBeNull();
+    expect(store.primaryColor).toBe("#a16207");
+  });
+
   it("restores CSS variables owned by a disposed settings store", async () => {
     document.documentElement.style.setProperty("--primary-color", "#111111");
     const pinia = createPinia();
@@ -140,7 +184,7 @@ describe("SettingsDrawer browser interactions", () => {
   });
 
   it("resets sections to the active store defaults", async () => {
-    const { store } = mountDrawer({
+    const { store, wrapper } = mountDrawer({
       storeOptions: {
         defaults: { primaryColor: "#722ed1", sidebarWidth: 260 },
       },
@@ -151,16 +195,70 @@ describe("SettingsDrawer browser interactions", () => {
     findButton("恢复外观默认设置").click();
     await flushPromises();
     expect(store.primaryColor).toBe("#722ed1");
+    expect(
+      wrapper.getComponent(SettingsDrawer).emitted("resetAppearance"),
+    ).toHaveLength(1);
 
-    const layoutTab = [...document.body.querySelectorAll(".n-tabs-tab")].find(
-      (item) => item.textContent?.includes("布局"),
-    );
-    if (!(layoutTab instanceof HTMLElement)) throw new Error("未找到布局页签");
-    layoutTab.click();
-    await flushPromises();
+    await openTab("布局");
     findButton("恢复布局默认设置").click();
     await flushPromises();
     expect(store.sidebarWidth).toBe(260);
+  });
+
+  it("only shows dimensions used by the selected navigation and keeps hidden preferences", async () => {
+    const { store } = mountDrawer();
+    await openTab("布局");
+    const sliders = () => [...document.querySelectorAll(".slider-item > span:first-child")].map(item => item.textContent);
+    expect(sliders()).toEqual(["侧栏宽度","收起宽度","顶栏高度","标签栏高度"]);
+    store.sidebarWidth = 240;
+    findButton("顶部菜单").click();
+    await nextTick();
+    expect(sliders()).toEqual(["标签栏高度"]);
+    expect(document.querySelector(".menu-expand-section")).toBeNull();
+    store.showTagsView = false;
+    await nextTick();
+    expect(document.body.textContent).not.toContain("尺寸调整");
+    findButton("左侧混合").click();
+    await nextTick();
+    expect(sliders()).toEqual(["顶栏高度"]);
+    findButton("左侧菜单").click();
+    await nextTick();
+    expect(store.sidebarWidth).toBe(240);
+  });
+
+  it("supports legacy motion off and replays without changing saved settings", async () => {
+    const { store } = mountDrawer();
+    store.transitionType = "none";
+    await nextTick();
+    expect(findButton("试播").disabled).toBe(true);
+    const toggle = document.querySelector<HTMLElement>('[role="switch"]')!;
+    toggle.click();
+    await nextTick();
+    expect(store.shouldEnableTransition).toBe(true);
+    const before = store.settingsState;
+    const preview = document.querySelector(".preview-main");
+    findButton("试播").click();
+    await nextTick();
+    expect(document.querySelector(".preview-main")).not.toBe(preview);
+    expect(store.settingsState).toEqual(before);
+  });
+
+  it("copies the importable settings only and clears visual effects on successful reset", async () => {
+    const write = vi.spyOn(navigator.clipboard,"writeText").mockResolvedValue();
+    localStorage.setItem("auth-token","not-exportable");
+    const {store} = mountDrawer();
+    await openTab("功能");
+    document.querySelector<HTMLElement>('[role="switch"]')!.click();
+    await nextTick();
+    expect(document.documentElement.classList.contains("gray-mode")).toBe(true);
+    findButton("复制配置").click();
+    await flushPromises();
+    const payload = write.mock.calls[0][0];
+    expect(JSON.parse(payload)).toMatchObject({schemaVersion: 1, settings: store.settingsState, gray: true});
+    expect(payload).not.toContain("not-exportable");
+    findButton("重置所有配置").click();
+    await confirmDialog();
+    expect(document.documentElement.classList.contains("gray-mode")).toBe(false);
   });
 
   it("delegates cache clearing to the host without touching unrelated storage", async () => {
@@ -170,7 +268,7 @@ describe("SettingsDrawer browser interactions", () => {
       localStorage.removeItem("disposable-cache");
     });
     mountDrawer({ actions: { clearCache } });
-    await openFeaturesTab();
+    await openTab("功能");
 
     findButton("清除缓存").click();
     await confirmDialog();
@@ -182,7 +280,7 @@ describe("SettingsDrawer browser interactions", () => {
 
   it("applies valid imports and rejects invalid files atomically", async () => {
     const { store } = mountDrawer();
-    await openFeaturesTab();
+    await openTab("功能");
     store.layoutMode = "side";
     store.sidebarWidth = 220;
 
@@ -240,7 +338,7 @@ describe("SettingsDrawer browser interactions", () => {
         },
       },
     });
-    await openFeaturesTab();
+    await openTab("功能");
 
     findButton("重置所有配置").click();
     await confirmDialog();
@@ -260,7 +358,7 @@ describe("SettingsDrawer browser interactions", () => {
       "data:image/png;base64,layout-watermark",
     );
     const { wrapper } = mountDrawer();
-    await openFeaturesTab();
+    await openTab("功能");
     const switches = [...document.body.querySelectorAll('[role="switch"]')];
     expect(switches.length).toBeGreaterThanOrEqual(3);
 

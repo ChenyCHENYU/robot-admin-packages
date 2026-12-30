@@ -19,6 +19,7 @@
 <template>
   <div
     data-ra-layout
+    :style="{ '--ra-layout-header-offset': $slots.header ? headerOffset : '0px' }"
     :class="['layout-container', isDark ? 'dark-mode' : 'light-mode']"
   >
     <!-- ═══════ Side 左侧菜单布局 ═══════ -->
@@ -145,6 +146,9 @@ const ctx = useLayoutContext();
 
 const layoutMode = ctx.layoutMode;
 const isDark = ctx.isDark;
+const headerOffset = computed(
+  () => `${ctx.headerHeight.value + (ctx.showTagsView.value ? ctx.tagsViewHeight.value : 0)}px`,
+);
 
 // 上下文提供 collapsed 时与宿主共享；否则保留内部状态以兼容旧接入。
 const internalCollapsed = ref(false);

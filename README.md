@@ -33,8 +33,8 @@
 | [@robot-admin/form-validate](./packages/form-validate) | `3.5.0`  | 框架无关 `RuleSpec`，统一 Naive UI、Element Plus 与批量校验               |
 | [@robot-admin/file-utils](./packages/file-utils)       | `3.1.1`  | Excel、CSV、ZIP、图片、下载与可续传分片；按模块子路径消费                 |
 | [@robot-admin/directives](./packages/directives)       | `2.1.0`  | 11 个 Vue 交互指令，应用级适配与生命周期清理                              |
-| [@robot-admin/layout](./packages/layout)               | `3.3.5`  | 6 种布局、设置与宿主上下文；分为 `/core`、`/vue`、`/naive`                |
-| [@robot-admin/theme](./packages/theme)                 | `0.6.2`  | 设计 Token、明暗状态和 UI 适配；分为 `/tokens`、`/core`、`/vue`、`/naive` |
+| [@robot-admin/layout](./packages/layout)               | `3.4.0`  | 6 种布局、设置与宿主上下文；分为 `/core`、`/vue`、`/naive`                |
+| [@robot-admin/theme](./packages/theme)                 | `0.6.3`  | 设计 Token、明暗状态和 UI 适配；分为 `/tokens`、`/core`、`/vue`、`/naive` |
 | [@robot-admin/git-standards](./packages/git-standards) | `1.0.6`  | `init` / `doctor` CLI，生成团队 Git、Lint 与格式化配置                    |
 
 ### 按业务需要组合

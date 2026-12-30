@@ -45,7 +45,7 @@
         <LayoutRouterView />
       </NLayoutContent>
 
-      <slot name="footer" />
+      <slot v-if="ctx.showFooter.value" name="footer" />
     </NLayout>
   </NLayout>
 </template>

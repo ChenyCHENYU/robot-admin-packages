@@ -1,5 +1,11 @@
 # @robot-admin/theme
 
+## 0.6.3
+
+### Patch Changes
+
+- 让三套主题的控件圆角跟随当前外观设置，保留容器自身的圆角层次。支持 Pinia 4。
+
 ## 0.6.2
 
 ### Patch Changes
